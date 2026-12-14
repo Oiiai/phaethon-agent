@@ -197,7 +197,6 @@ function buildWebTools(config, pm) {
     async handler(args, ctx) {
       const web = config().web;
       const res = await request(web, args.url, { headers: { accept: 'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5' } }, ctx.signal);
-      if (!res.ok) throw new ToolError(`页面返回 HTTP ${res.status}`);
       const type = res.headers.get('content-type') || '';
       const raw = await readLimited(res, 2000000);
       const max = Math.min(30000, Math.max(500, args.max_chars || 8000));
@@ -219,7 +218,13 @@ function buildWebTools(config, pm) {
       }
       if (!text) text = '(页面没有可提取的正文)';
       const clipped = text.length > max ? `${text.slice(0, max)}\n… [内容已截断，原文 ${text.length} 字符]` : text;
-      return { output: `${title ? `Title: ${title}\n` : ''}URL: ${args.url}\n\n${clipped}`, meta: { title, chars: text.length } };
+      // A non-2xx status is still a valid HTTP answer: the host answered, so it is
+      // reachable. Report it as data instead of turning it into a tool failure.
+      const statusLine = res.ok ? '' : `HTTP ${res.status} ${res.statusText}（服务器已应答，主机可达；4xx/5xx 表示该路径或服务不可用，而非网络不通）\n`;
+      return {
+        output: `${statusLine}${title ? `Title: ${title}\n` : ''}URL: ${args.url}\n\n${clipped}`,
+        meta: { title, chars: text.length, status: res.status, ok: res.ok },
+      };
     },
   };
 
@@ -263,10 +268,12 @@ function buildWebTools(config, pm) {
         if (['content-type', 'content-length', 'location', 'server'].includes(k)) headerLines.push(`${k}: ${v}`);
       }
       const text = body.slice(0, 8000);
+      // The request completed and the server answered; a 4xx/5xx is a response,
+      // not a transport failure. Only thrown errors (connect/timeout/proxy) mark
+      // the tool as failed. This prevents "HTTP 404" being read as "unreachable".
       return {
         output: `HTTP ${res.status} ${res.statusText}\n${headerLines.join('\n')}\n\n${text}${body.length > text.length ? '\n… [响应体已截断]' : ''}`,
-        meta: { status: res.status },
-        isError: !res.ok,
+        meta: { status: res.status, ok: res.ok },
       };
     },
   };

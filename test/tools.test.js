@@ -218,6 +218,19 @@ test('web tools: fetch_page, http_request, searxng search, and disabling web too
     assert.match(r.output, /https:\/\/example\.org\/a/);
     assert.match(r.output, /摘要二/);
 
+    // HTTP 4xx is a valid server answer, not a tool failure: the host is reachable.
+    r = await registry.execute('fetch_page', { url: `${server.url}/missing` }, c);
+    assert.equal(r.isError, false);
+    assert.match(r.output, /HTTP 404/);
+    assert.match(r.output, /missing/);
+    assert.equal(r.meta.ok, false);
+    assert.equal(r.meta.status, 404);
+
+    r = await registry.execute('http_request', { url: `${server.url}/missing`, method: 'HEAD' }, c);
+    assert.equal(r.isError, false);
+    assert.match(r.output, /HTTP 404/);
+    assert.equal(r.meta.status, 404);
+
     await assert.rejects(() => registry.execute('fetch_page', { url: 'file:///etc/passwd' }, c), /http/);
 
     cfg.tools.web = false;
