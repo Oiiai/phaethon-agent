@@ -28,8 +28,10 @@ function defaults(dataDir) {
       shell: true,
     },
     web: {
-      engine: 'duckduckgo', // duckduckgo | searxng
+      engine: 'duckduckgo', // duckduckgo | duckduckgo-onion | searxng
       searxngUrl: 'http://127.0.0.1:8888',
+      proxy: '', // local Tor proxy, e.g. socks5://127.0.0.1:9050 or http://127.0.0.1:8118
+      proxyAll: false, // route all web requests through proxy instead of only .onion
     },
     permissions: {
       workspace: dataDir ? path.join(dataDir, 'workspace') : '',

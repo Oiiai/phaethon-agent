@@ -219,6 +219,7 @@
                 <label for="s-search-engine">搜索引擎</label>
                 <select id="s-search-engine">
                   <option value="duckduckgo">DuckDuckGo</option>
+                  <option value="duckduckgo-onion">DuckDuckGo（Tor .onion）</option>
                   <option value="searxng">SearXNG（自建）</option>
                 </select>
               </div>
@@ -227,6 +228,12 @@
                 <input id="s-searxng" type="url" placeholder="http://127.0.0.1:8888" spellcheck="false" />
               </div>
             </div>
+            <div class="field">
+              <label for="s-proxy">本地代理（Tor）</label>
+              <input id="s-proxy" type="text" placeholder="socks5://127.0.0.1:9050" spellcheck="false" autocomplete="off" />
+            </div>
+            <label class="check-row"><input id="s-proxy-all" type="checkbox" /><span>所有网页请求均经代理（Tor 出口）</span></label>
+            <p class="field-help">支持 socks5:// 与 http:// 代理；访问 .onion 站点时自动使用该代理。Tor 默认 SOCKS5 地址为 127.0.0.1:9050，Privoxy 为 127.0.0.1:8118。</p>
           </section>
 
           <section class="form-section">

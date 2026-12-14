@@ -1,5 +1,8 @@
 'use strict';
 const { ToolError } = require('../errors');
+const { requestUrl } = require('./net');
+
+const DDG_ONION = 'duckduckgogg42xjoc72x3sjasowoarfbgcmvfimaftt6twagswzczad.onion';
 
 const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 Phaethon/0.1';
 
@@ -73,48 +76,16 @@ async function readLimited(res, limit) {
   return Buffer.concat(chunks.map((c) => Buffer.from(c))).toString('utf8').slice(0, limit);
 }
 
-async function request(url, opts = {}, signal) {
-  let u;
-  try {
-    u = new URL(url);
-  } catch {
-    throw new ToolError(`无效的 URL：${url}`);
-  }
-  if (!['http:', 'https:'].includes(u.protocol)) throw new ToolError('只支持 http/https URL');
-  const timeout = OmitSignal(signal, opts.timeoutMs || 20000);
-  try {
-    return await fetch(u, {
-      method: opts.method || 'GET',
+function request(web, url, opts = {}, signal) {
+  return requestUrl(
+    url,
+    {
+      ...opts,
       headers: { 'user-agent': UA, ...(opts.headers || {}) },
-      body: opts.body,
-      redirect: 'follow',
-      signal: timeout.signal,
-    });
-  } catch (e) {
-    if (signal?.aborted) throw e;
-    throw new ToolError(`请求失败：${e.message}${timeout.timedOut() ? '（超时）' : ''}`);
-  } finally {
-    timeout.clear();
-  }
-}
-
-function OmitSignal(parent, ms) {
-  const ctrl = new AbortController();
-  let timedOut = false;
-  const timer = setTimeout(() => {
-    timedOut = true;
-    ctrl.abort();
-  }, ms);
-  const onAbort = () => ctrl.abort();
-  parent?.addEventListener('abort', onAbort, { once: true });
-  return {
-    signal: ctrl.signal,
-    timedOut: () => timedOut,
-    clear: () => {
-      clearTimeout(timer);
-      parent?.removeEventListener('abort', onAbort);
     },
-  };
+    signal,
+    web
+  );
 }
 
 function parseDdg(html, max) {
@@ -157,7 +128,7 @@ function buildWebTools(config, pm) {
     group: 'web',
     name: 'web_search',
     enabled,
-    description: 'Search the web. Returns titles, URLs and snippets.',
+    description: 'Search the web. Returns titles, URLs and snippets. Supports Tor via proxy settings.',
     parameters: {
       type: 'object',
       properties: {
@@ -174,18 +145,30 @@ function buildWebTools(config, pm) {
       if (web.engine === 'searxng') {
         const base = String(web.searxngUrl || '').replace(/\/+$/, '');
         if (!base) throw new ToolError('未配置 SearXNG 地址');
-        const res = await request(`${base}/search?q=${encodeURIComponent(args.query)}&format=json`, { headers: { accept: 'application/json' } }, ctx.signal);
+        const res = await request(
+          web,
+          `${base}/search?q=${encodeURIComponent(args.query)}&format=json`,
+          { headers: { accept: 'application/json' } },
+          ctx.signal
+        );
         if (!res.ok) throw new ToolError(`SearXNG 返回 HTTP ${res.status}`);
         const data = await res.json();
         results = (data.results || []).slice(0, max).map((r) => ({ title: r.title || '', url: r.url || '', snippet: r.content || '' }));
       } else {
-        const url = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(args.query)}`;
-        const res = await request(url, { headers: { accept: 'text/html' } }, ctx.signal);
+        const onionSearch = web.engine === 'duckduckgo-onion';
+        const base = onionSearch ? `http://${DDG_ONION}` : 'https://html.duckduckgo.com';
+        const url = `${base}/html/?q=${encodeURIComponent(args.query)}`;
+        const res = await request(web, url, { headers: { accept: 'text/html' } }, ctx.signal);
         if (!res.ok) throw new ToolError(`搜索服务返回 HTTP ${res.status}`);
         const html = await readLimited(res, 800000);
         results = parseDdg(html, max);
-        if (!results.length) {
-          const lite = await request(`https://lite.duckduckgo.com/lite/?q=${encodeURIComponent(args.query)}`, { headers: { accept: 'text/html' } }, ctx.signal);
+        if (!results.length && !onionSearch) {
+          const lite = await request(
+            web,
+            `https://lite.duckduckgo.com/lite/?q=${encodeURIComponent(args.query)}`,
+            { headers: { accept: 'text/html' } },
+            ctx.signal
+          );
           if (lite.ok) results = parseDdg(await readLimited(lite, 800000), max);
         }
       }
@@ -201,7 +184,7 @@ function buildWebTools(config, pm) {
     group: 'web',
     name: 'fetch_page',
     enabled,
-    description: 'Fetch a web page and extract its readable text content.',
+    description: 'Fetch a web page (.onion supported via configured local proxy) and extract readable text.',
     parameters: {
       type: 'object',
       properties: {
@@ -212,7 +195,8 @@ function buildWebTools(config, pm) {
     },
     timeout: 30000,
     async handler(args, ctx) {
-      const res = await request(args.url, { headers: { accept: 'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5' } }, ctx.signal);
+      const web = config().web;
+      const res = await request(web, args.url, { headers: { accept: 'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5' } }, ctx.signal);
       if (!res.ok) throw new ToolError(`页面返回 HTTP ${res.status}`);
       const type = res.headers.get('content-type') || '';
       const raw = await readLimited(res, 2000000);
@@ -261,7 +245,9 @@ function buildWebTools(config, pm) {
       if (args.headers) {
         for (const [k, v] of Object.entries(args.headers)) headers[k] = String(v);
       }
+      const web = config().web;
       const res = await request(
+        web,
         args.url,
         {
           method: args.method || (args.body ? 'POST' : 'GET'),

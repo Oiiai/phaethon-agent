@@ -249,3 +249,255 @@ test('shell resolution adapts to Windows and Linux', () => {
   const sh = sm.resolveShell('sh', 'linux');
   assert.equal(sh.file, '/bin/sh');
 });
+
+function createSocks5Proxy(getTargetPort, opts = {}) {
+  const net = require('node:net');
+  const seen = [];
+  const clients = new Set();
+  const auth = opts.username !== undefined;
+  const server = net.createServer((client) => {
+    clients.add(client);
+    client.on('close', () => clients.delete(client));
+    client.on('error', () => {});
+    let stage = 'greeting';
+    let buf = Buffer.alloc(0);
+    let upstream = null;
+    const onData = (chunk) => {
+      if (stage === 'tunnel') {
+        upstream.write(chunk);
+        return;
+      }
+      buf = Buffer.concat([buf, chunk]);
+      if (stage === 'greeting') {
+        if (buf.length < 2) return;
+        const n = buf[1];
+        if (buf.length < 2 + n) return;
+        const methods = [...buf.subarray(2, 2 + n)];
+        buf = buf.subarray(2 + n);
+        if (auth) {
+          if (!methods.includes(0x02)) {
+            client.write(Buffer.from([0x05, 0xff]));
+            client.end();
+            return;
+          }
+          client.write(Buffer.from([0x05, 0x02]));
+          stage = 'auth';
+        } else {
+          client.write(Buffer.from([0x05, 0x00]));
+          stage = 'request';
+        }
+      }
+      if (stage === 'auth') {
+        if (buf.length < 2) return;
+        const ulen = buf[1];
+        if (buf.length < 2 + ulen + 1) return;
+        const plen = buf[2 + ulen];
+        if (buf.length < 3 + ulen + plen) return;
+        const u = buf.subarray(2, 2 + ulen).toString();
+        const p = buf.subarray(3 + ulen, 3 + ulen + plen).toString();
+        buf = buf.subarray(3 + ulen + plen);
+        const ok = u === opts.username && p === opts.password;
+        client.write(Buffer.from([0x01, ok ? 0x00 : 0x01]));
+        if (!ok) {
+          client.end();
+          return;
+        }
+        stage = 'request';
+      }
+      if (stage === 'request') {
+        if (buf.length < 5) return;
+        const atyp = buf[3];
+        let host;
+        let off;
+        if (atyp === 0x03) {
+          const len = buf[4];
+          if (buf.length < 5 + len + 2) return;
+          host = buf.subarray(5, 5 + len).toString();
+          off = 5 + len;
+        } else if (atyp === 0x01) {
+          if (buf.length < 4 + 4 + 2) return;
+          host = [...buf.subarray(4, 8)].join('.');
+          off = 8;
+        } else {
+          client.destroy();
+          return;
+        }
+        const port = buf.readUInt16BE(off);
+        buf = buf.subarray(off + 2);
+        seen.push({ host, port });
+        stage = 'tunnel';
+        upstream = net.connect({ host: '127.0.0.1', port: getTargetPort() }, () => {
+          client.write(Buffer.from([0x05, 0x00, 0x00, 0x01, 127, 0, 0, 1, 0, 0]));
+          if (buf.length) upstream.write(buf);
+          client.removeListener('data', onData);
+          upstream.pipe(client);
+          client.pipe(upstream);
+        });
+        upstream.on('error', () => client.destroy());
+      }
+    };
+    client.on('data', onData);
+  });
+  return {
+    seen,
+    listen: () =>
+      new Promise((resolve) => {
+        server.listen(0, '127.0.0.1', () => resolve(`socks5://127.0.0.1:${server.address().port}`));
+      }),
+    close: () => {
+      for (const c of clients) c.destroy();
+      return new Promise((resolve) => server.close(resolve));
+    },
+  };
+}
+
+test('web tools: Tor proxy supports .onion pages, redirects, POST, onion search and proxyAll', async () => {
+  const http = require('node:http');
+  const target = http.createServer((req, res) => {
+    if (req.url === '/page') {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      res.end('<html><head><title>洋葱页面</title></head><body><h1>来自 Tor</h1><p>hidden service body</p></body></html>');
+    } else if (req.url === '/redirect') {
+      res.writeHead(302, { location: 'http://redirected.onion/page' });
+      res.end();
+    } else if (req.url === '/echo') {
+      let raw = '';
+      req.on('data', (c) => (raw += c));
+      req.on('end', () => {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ host: req.headers.host, body: raw }));
+      });
+    } else if (req.url.startsWith('/html/?q=')) {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      res.end('<a class="result__a" href="https://example.onion/a">洋葱结果</a><a class="result__snippet">来自 .onion 的摘要</a>');
+    } else {
+      res.writeHead(404);
+      res.end('missing');
+    }
+  });
+  await new Promise((r) => target.listen(0, '127.0.0.1', r));
+  const tport = target.address().port;
+  const socks = createSocks5Proxy(() => tport);
+  const proxyUrl = await socks.listen();
+  try {
+    const { registry, cfg, ctx } = setup();
+    const c = ctx({ defaultTimeout: 10000 });
+
+    // .onion requires a proxy
+    await assert.rejects(() => registry.execute('fetch_page', { url: 'http://abc.onion/page' }, c), /需要先配置本地代理/);
+
+    cfg.web.proxy = proxyUrl;
+    cfg.web.proxyAll = false;
+
+    let r = await registry.execute('fetch_page', { url: 'http://abc.onion/page' }, c);
+    assert.match(r.output, /Title: 洋葱页面/);
+    assert.match(r.output, /来自 Tor/);
+    assert.deepEqual(socks.seen.at(-1), { host: 'abc.onion', port: 80 });
+
+    // Regular URLs stay direct when proxyAll is off
+    const before = socks.seen.length;
+    r = await registry.execute('fetch_page', { url: `http://127.0.0.1:${tport}/page` }, c);
+    assert.match(r.output, /洋葱页面/);
+    assert.equal(socks.seen.length, before);
+
+    // POST through SOCKS5 with .onion target
+    r = await registry.execute('http_request', { url: 'http://abc.onion/echo', method: 'POST', body: 'payload' }, c);
+    assert.match(r.output, /HTTP 200/);
+    assert.match(r.output, /"body":"payload"/);
+    assert.match(r.output, /"host":"abc.onion"/);
+
+    // Redirect from a direct URL to .onion switches to the proxy
+    r = await registry.execute('http_request', { url: `http://127.0.0.1:${tport}/redirect` }, c);
+    assert.match(r.output, /HTTP 200/);
+    assert.deepEqual(socks.seen.at(-1), { host: 'redirected.onion', port: 80 });
+
+    // DuckDuckGo .onion search engine
+    cfg.web.engine = 'duckduckgo-onion';
+    r = await registry.execute('web_search', { query: 'tor test', max_results: 3 }, c);
+    assert.match(r.output, /洋葱结果/);
+    assert.match(r.output, /来自 \.onion 的摘要/);
+    assert.equal(socks.seen.at(-1).host, 'duckduckgogg42xjoc72x3sjasowoarfbgcmvfimaftt6twagswzczad.onion');
+
+    // proxyAll routes ordinary hosts through Tor too
+    cfg.web.engine = 'searxng';
+    cfg.web.proxyAll = true;
+    before === socks.seen.length;
+    r = await registry.execute('http_request', { url: `http://127.0.0.1:${tport}/echo` }, c);
+    assert.match(r.output, /HTTP 200/);
+    assert.deepEqual(socks.seen.at(-1), { host: '127.0.0.1', port: tport });
+
+    // Invalid proxy configuration produces a clear error
+    cfg.web.proxy = 'ftp://127.0.0.1:21';
+    cfg.web.proxyAll = false;
+    await assert.rejects(() => registry.execute('fetch_page', { url: 'http://abc.onion/page' }, c), /不支持.*ftp/);
+  } finally {
+    await socks.close();
+    await new Promise((r) => target.close(r));
+  }
+});
+
+test('web tools: HTTP CONNECT proxy, SOCKS5 auth, and proxy parsing', async () => {
+  const http = require('node:http');
+  const net = require('node:net');
+  const { parseProxy, isOnionHost } = require('../src/main/tools/net');
+
+  assert.equal(isOnionHost('abc.onion'), true);
+  assert.equal(isOnionHost('ABC.ONION.'), true);
+  assert.equal(isOnionHost('onion.example.com'), false);
+  assert.equal(parseProxy(''), null);
+  assert.deepEqual(
+    { ...parseProxy('127.0.0.1:9050'), username: parseProxy('127.0.0.1:9050').username },
+    { protocol: 'socks5', scheme: 'socks5', host: '127.0.0.1', port: 9050, secure: false, username: '', password: '' }
+  );
+  const authed = parseProxy('socks5://user:p%40ss@127.0.0.1:9150');
+  assert.equal(authed.username, 'user');
+  assert.equal(authed.password, 'p@ss');
+  assert.throws(() => parseProxy('ftp://127.0.0.1:21'), /不支持的代理协议/);
+  assert.throws(() => parseProxy('nonsense://'), /代理地址无效|不支持的代理协议/);
+
+  const target = http.createServer((req, res) => {
+    res.writeHead(200, { 'content-type': 'text/plain' });
+    res.end(`via proxy ${req.headers.host}`);
+  });
+  await new Promise((r) => target.listen(0, '127.0.0.1', r));
+  const tport = target.address().port;
+
+  const connects = [];
+  const proxyServer = http.createServer();
+  proxyServer.on('connect', (req, socket, head) => {
+    connects.push(req.url);
+    const upstream = net.connect({ host: '127.0.0.1', port: tport }, () => {
+      socket.write('HTTP/1.1 200 Connection Established\r\n\r\n');
+      if (head.length) upstream.write(head);
+      upstream.pipe(socket);
+      socket.pipe(upstream);
+    });
+    upstream.on('error', () => socket.destroy());
+    socket.on('error', () => {});
+  });
+  await new Promise((r) => proxyServer.listen(0, '127.0.0.1', r));
+  const httpProxy = `http://127.0.0.1:${proxyServer.address().port}`;
+
+  const socks = createSocks5Proxy(() => tport, { username: 'tor', password: 'secret' });
+  const socksUrl = await socks.listen();
+  try {
+    const { registry, cfg, ctx } = setup();
+    const c = ctx({ defaultTimeout: 10000 });
+    cfg.web.proxy = httpProxy;
+    let r = await registry.execute('fetch_page', { url: 'http://hidden.onion/page' }, c);
+    assert.match(r.output, /via proxy hidden\.onion/);
+    assert.deepEqual(connects, ['hidden.onion:80']);
+
+    cfg.web.proxy = socksUrl.replace('socks5://', 'socks5://tor:secret@');
+    r = await registry.execute('fetch_page', { url: 'http://auth.onion/page' }, c);
+    assert.match(r.output, /via proxy auth\.onion/);
+    assert.deepEqual(socks.seen.at(-1), { host: 'auth.onion', port: 80 });
+
+    cfg.web.proxy = socksUrl.replace('socks5://', 'socks5://tor:wrong@');
+    await assert.rejects(() => registry.execute('fetch_page', { url: 'http://auth.onion/page' }, c), /SOCKS5 代理认证失败/);
+  } finally {
+    await socks.close();
+    await new Promise((r) => proxyServer.close(r));
+    await new Promise((r) => target.close(r));
+  }
+});

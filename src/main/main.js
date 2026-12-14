@@ -4,6 +4,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const crypto = require('node:crypto');
 const { Config } = require('./config');
+const { parseProxy } = require('./tools/net');
 const { Store } = require('./store');
 const { ProviderHub } = require('./providers');
 const { PermissionManager } = require('./permissions');
@@ -110,6 +111,14 @@ function registerIpc() {
     }
     if (safe.permissions && typeof safe.permissions.workspace === 'string') {
       safe.permissions.workspace = path.resolve(safe.permissions.workspace || pm.workspaceRoot);
+    }
+    if (safe.web && typeof safe.web.proxy === 'string') {
+      safe.web.proxy = safe.web.proxy.trim();
+      try {
+        parseProxy(safe.web.proxy);
+      } catch (err) {
+        throw new Error(err.message);
+      }
     }
     if (safe.ui?.theme) nativeTheme.themeSource = safe.ui.theme;
     config.update(safe);

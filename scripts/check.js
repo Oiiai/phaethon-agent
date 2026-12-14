@@ -24,6 +24,7 @@ const required = [
   'src/main/tools/files.js',
   'src/main/tools/shell.js',
   'src/main/tools/web.js',
+  'src/main/tools/net.js',
   'src/main/tools/system.js',
   'src/renderer/index.html',
   'src/renderer/styles.css',

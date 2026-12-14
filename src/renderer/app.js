@@ -939,6 +939,8 @@ function populateSettings() {
   $('#s-shell-enabled').checked = draft.tools.shell !== false;
   $('#s-search-engine').value = draft.web.engine || 'duckduckgo';
   $('#s-searxng').value = draft.web.searxngUrl || '';
+  $('#s-proxy').value = draft.web.proxy || '';
+  $('#s-proxy-all').checked = draft.web.proxyAll === true;
   $('#s-workspace').value = state.workspace;
   $('#s-cmd-policy').value = draft.permissions.commandPolicy || 'ask';
   $('#s-cmd-allowlist').value = draft.permissions.commandAllowlist || '';
@@ -1006,6 +1008,8 @@ function collectSettings() {
   draft.tools.shell = $('#s-shell-enabled').checked;
   draft.web.engine = $('#s-search-engine').value;
   draft.web.searxngUrl = $('#s-searxng').value.trim() || draft.web.searxngUrl;
+  draft.web.proxy = $('#s-proxy').value.trim();
+  draft.web.proxyAll = $('#s-proxy-all').checked;
   draft.permissions.commandPolicy = $('#s-cmd-policy').value;
   draft.permissions.commandAllowlist = $('#s-cmd-allowlist').value;
   draft.agent.maxIterations = Math.round(clampNum($('#s-max-iter').value, 1, 50, 12));
@@ -1019,9 +1023,31 @@ function clampNum(v, min, max, fallback) {
   return Math.min(max, Math.max(min, n));
 }
 
+function proxyInputError(raw) {
+  if (!raw) return '';
+  const candidate = /^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : `socks5://${raw}`;
+  let u;
+  try {
+    u = new URL(candidate);
+  } catch {
+    return '代理地址格式无效，示例：socks5://127.0.0.1:9050';
+  }
+  if (!['socks5:', 'socks5h:', 'http:', 'https:'].includes(u.protocol)) {
+    return '仅支持 socks5:// 或 http:// 代理';
+  }
+  if (!u.hostname) return '代理地址缺少主机，示例：socks5://127.0.0.1:9050';
+  return '';
+}
+
 async function saveSettings() {
   if (!state.settingsDraft) return;
   const draft = collectSettings();
+  const proxyErr = proxyInputError(draft.web.proxy);
+  if (proxyErr) {
+    toast(proxyErr);
+    $('#s-proxy').focus();
+    return;
+  }
   let saved;
   try {
     saved = await window.phaethon.updateConfig(draft);

@@ -19,7 +19,7 @@ Phaethon 是一款用 Electron 构建的跨平台（Linux / Windows）本地 AI 
 ```bash
 npm install          # 如 Electron 二进制被 npm 脚本策略拦截，可执行 node node_modules/electron/install.js
 npm start            # 启动应用
-npm test             # 运行 20 个自动化测试（node:test，零测试依赖）
+npm test             # 运行 22 个自动化测试（node:test，零测试依赖）
 npm run check        # 文件完整性与 JS 语法检查
 ```
 
@@ -102,15 +102,23 @@ System Prompt 分层且精简：核心身份仅 3 句话，运行时只追加当
 | | `batch_files` | 批量 create/write/delete/rename/mkdir，破坏性操作合并确认一次 |
 | 命令 | `run_command` | Linux 默认 bash，Windows 默认 PowerShell，可选 cmd/bash/sh/zsh；返回退出码与流式 stdout/stderr；支持后台运行与超时 |
 | | `manage_process` | 列出/查看输出/终止由应用启动的后台进程 |
-| 网页 | `web_search` | 可配置 DuckDuckGo 或自建 SearXNG，返回标题/链接/摘要 |
-| | `fetch_page` | 抓取网页并提取正文（去脚本/样式/导航，解码实体） |
-| | `http_request` | 通用 HTTP 请求（GET/POST/PUT/PATCH/DELETE/HEAD） |
+| 网页 | `web_search` | 可配置 DuckDuckGo、DuckDuckGo Tor `.onion` 或自建 SearXNG，返回标题/链接/摘要 |
+| | `fetch_page` | 抓取网页并提取正文（去脚本/样式/导航，解码实体），支持经本地代理访问 `.onion` |
+| | `http_request` | 通用 HTTP 请求（GET/POST/PUT/PATCH/DELETE/HEAD），支持 `.onion` |
 | 基础 | `system_info` | 系统/CPU/内存/运行时/工作区信息 |
 | | `current_time` | 当前时间（支持 IANA 时区） |
 | | `json_process` | JSON 解析校验、点路径查询、格式化 |
 | | `update_todos` | 维护任务进度清单，实时显示在右侧检查器 |
 
 联网工具与命令执行可在设置中整体开关；关闭后模型的工具列表中不会出现对应工具。联网工具默认开启，纯本地场景可一键关闭。
+
+#### Tor / `.onion` 支持
+
+- 在 **设置 → 工具能力 → 本地代理（Tor）** 填写本地代理地址，支持 `socks5://127.0.0.1:9050`（Tor 默认）与 `http://127.0.0.1:8118`（Privoxy 等 HTTP 代理），也支持 `socks5://user:pass@host:port` 认证；只写 `host:port` 时默认按 SOCKS5 处理。
+- 访问 `.onion` 域名时会自动通过该代理（SOCKS5 以域名方式交给 Tor 解析，不在本地做 DNS），无需开启全局代理；未配置代理时返回明确提示。
+- 勾选「所有网页请求均经代理」后，普通网页与搜索请求也全部走代理（Tor 出口）。
+- 搜索引擎新增「DuckDuckGo（Tor .onion）」，通过官方洋葱地址搜索；SearXNG 地址也可以直接填写 `.onion` 服务。
+- 请求层为自实现的最小 HTTP(S) 客户端（`src/main/tools/net.js`，零第三方依赖），支持 SOCKS5 / HTTP CONNECT、重定向逐跳选择路由、HTTPS 隧道、超时与取消；`.onion` 的 HTTPS 跳过证书校验（v3 洋葱地址本身已完成服务端认证）。
 
 ### 4. 界面
 
@@ -153,7 +161,7 @@ phaethon/
 │   │   ├── errors.js
 │   │   ├── providers/      # base / ollama / llamacpp / index(ProviderHub)
 │   │   ├── agent/          # engine / prompts / toolcall(兼容解析)
-│   │   └── tools/          # registry / files / shell / web / system / index
+│   │   └── tools/          # registry / files / shell / web / net / system / index
 │   └── renderer/
 │       ├── index.html      # 布局、SVG 符号、设置与授权对话框
 │       ├── styles.css      # Design System（变量、组件、明暗主题）
@@ -165,7 +173,7 @@ phaethon/
 │   ├── fetch-icons.js      # 从 IconMCP 重新拉取界面图标符号表
 │   ├── mock-ollama.js      # 演示/截图用脚本化 Ollama 服务
 │   └── ui-e2e.js           # Electron 界面端到端截图脚本
-└── test/                   # 20 个 node:test 用例
+└── test/                   # 22 个 node:test 用例
 ```
 
 数据目录（Linux：`~/.config/Phaethon`，Windows：`%APPDATA%/Phaethon`；可用 `PHAETHON_USER_DATA` 覆盖）：
@@ -182,7 +190,7 @@ workspace/                    # 默认工作区目录
 ## 验证与测试
 
 ```bash
-npm test        # 20 pass
+npm test        # 22 pass
 npm run check
 ```
 
@@ -192,7 +200,7 @@ npm run check
 - 权限：越权读取、`..` 穿越、符号链接逃逸、删除确认、命令询问/会话授权/允许列表不绕过
 - 全部文件工具、批量操作、参数校验、路径穿越拒绝
 - Shell：流式输出、退出码、超时杀进程、后台进程输出/列表/终止、Windows(PowerShell/CMD)/Linux(Bash/sh) Shell 解析
-- 网页工具：本地 HTTP 服务验证页面正文提取、HTTP 请求、SearXNG 搜索、工具禁用
+- 网页工具：本地 HTTP 服务验证页面正文提取、HTTP 请求、SearXNG 搜索、工具禁用\n- Tor 代理：模拟 SOCKS5 / HTTP CONNECT 代理验证 `.onion` 页面抓取、重定向、POST、onion 搜索、认证与 proxyAll
 - 提示协议解析器：标签、代码块、未闭合标签、JSON 数组
 - Provider：Ollama NDJSON 流与工具调用、llama.cpp SSE 分片工具参数拼接、探测与错误提示
 - Agent 引擎端到端（真实 HTTP 模拟服务）：多步原生工具循环与落盘、模型不支持 tools 时自动降级提示协议并记忆、权限拒绝/未知工具/缺参后的恢复、重复调用拦截、流式中断并保留部分输出、最大步数限制、连接失败提示
