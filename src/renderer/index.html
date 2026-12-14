@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Phaethon</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <!-- icons:start — generated from IconMCP (https://iconmcp.com/mcp) by scripts/fetch-icons.js -->
+    <svg class="sprite" aria-hidden="true">
+      <symbol id="i-plus" viewBox="0 0 16 16"><g> <line x1="8" y1="2.75" x2="8" y2="13.25"/> <line x1="2.75" y1="8" x2="13.25" y2="8"/> </g></symbol>
+      <symbol id="i-settings" viewBox="0 0 16 16"><g> <path d="M6.663 3.269 L6.631 2.646 C6.611 2.246 6.93 1.91 7.33 1.91 L8.67 1.91 C9.07 1.91 9.389 2.246 9.369 2.646 L9.337 3.269 C9.324 3.532 9.459 3.779 9.686 3.911 L10.698 4.495 C10.926 4.626 11.208 4.619 11.428 4.476 L11.953 4.137 C12.289 3.92 12.739 4.028 12.939 4.375 L13.609 5.535 C13.809 5.882 13.678 6.326 13.322 6.508 L12.766 6.793 C12.532 6.912 12.385 7.153 12.385 7.416 L12.385 8.584 C12.385 8.847 12.532 9.088 12.766 9.207 L13.322 9.492 C13.678 9.674 13.809 10.118 13.609 10.465 L12.939 11.625 C12.739 11.972 12.289 12.08 11.953 11.863 L11.428 11.524 C11.208 11.381 10.926 11.374 10.698 11.505 L9.686 12.089 C9.459 12.221 9.324 12.468 9.337 12.731 L9.369 13.354 C9.389 13.754 9.07 14.09 8.67 14.09 L7.33 14.09 C6.93 14.09 6.611 13.754 6.631 13.354 L6.663 12.731 C6.676 12.468 6.541 12.221 6.314 12.089 L5.302 11.505 C5.074 11.374 4.792 11.381 4.572 11.524 L4.047 11.863 C3.711 12.08 3.261 11.972 3.061 11.625 L2.391 10.465 C2.191 10.118 2.322 9.674 2.678 9.492 L3.234 9.207 C3.468 9.088 3.615 8.847 3.615 8.584 L3.615 7.416 C3.615 7.153 3.468 6.912 3.234 6.793 L2.678 6.508 C2.322 6.326 2.191 5.882 2.391 5.535 L3.061 4.375 C3.261 4.028 3.711 3.92 4.047 4.137 L4.572 4.476 C4.792 4.619 5.074 4.626 5.302 4.495 L6.314 3.911 C6.541 3.779 6.676 3.532 6.663 3.269 Z"/> <circle cx="8" cy="8" r="2"/> </g></symbol>
+      <symbol id="i-folder" viewBox="0 0 16 16"><g> <path d="M4.25 3.25 L5.33 3.25 C5.914 3.25 6.469 3.505 6.849 3.948 L7.151 4.302 C7.531 4.745 8.086 5 8.67 5 L11.75 5 C12.855 5 13.75 5.895 13.75 7 L13.75 10.75 C13.75 11.855 12.855 12.75 11.75 12.75 L4.25 12.75 C3.145 12.75 2.25 11.855 2.25 10.75 L2.25 5.25 C2.25 4.145 3.145 3.25 4.25 3.25 Z"/> </g></symbol>
+      <symbol id="i-file" viewBox="0 0 16 16"><g> <path d="M5.25 2 L9 2 L12.75 5.75 L12.75 12 C12.75 13.105 11.855 14 10.75 14 L5.25 14 C4.145 14 3.25 13.105 3.25 12 L3.25 4 C3.25 2.895 4.145 2 5.25 2 Z"/> <path d="M9 2 L9 4.75 C9 5.302 9.448 5.75 10 5.75 L12.75 5.75"/> <line x1="5.5" y1="5.75" x2="7" y2="5.75"/> <line x1="5.5" y1="8.5" x2="10.5" y2="8.5"/> <line x1="5.5" y1="11" x2="10.5" y2="11"/> </g></symbol>
+      <symbol id="i-terminal" viewBox="0 0 16 16"><g> <rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/> <path d="M4.5 6 L6.5 8 L4.5 10"/> <line x1="8" y1="10" x2="11" y2="10"/> </g></symbol>
+      <symbol id="i-globe" viewBox="0 0 16 16"><g> <circle cx="8" cy="8" r="6"/> <line x1="2" y1="8" x2="14" y2="8"/> <ellipse cx="8" cy="8" rx="2.5" ry="6"/> </g></symbol>
+      <symbol id="i-cpu" viewBox="0 0 16 16"><g> <rect x="4" y="4" width="8" height="8" rx="2"/> <rect x="6.25" y="6.25" width="3.5" height="3.5" rx="0.6"/> <line x1="6.5" y1="1.75" x2="6.5" y2="4"/> <line x1="9.5" y1="1.75" x2="9.5" y2="4"/> <line x1="6.5" y1="12" x2="6.5" y2="14.25"/> <line x1="9.5" y1="12" x2="9.5" y2="14.25"/> <line x1="1.75" y1="6.5" x2="4" y2="6.5"/> <line x1="1.75" y1="9.5" x2="4" y2="9.5"/> <line x1="12" y1="6.5" x2="14.25" y2="6.5"/> <line x1="12" y1="9.5" x2="14.25" y2="9.5"/> </g></symbol>
+      <symbol id="i-list" viewBox="0 0 16 16"><g> <rect x="2" y="3.25" width="3.5" height="3.5" rx="0.8"/> <path d="M2 11.25 L3.5 12.75 L6 10"/> <line x1="8.25" y1="3.25" x2="13.75" y2="3.25"/> <line x1="8.25" y1="6.375" x2="11.75" y2="6.375"/> <line x1="8.25" y1="9.625" x2="13.75" y2="9.625"/> <line x1="8.25" y1="12.75" x2="11.75" y2="12.75"/> </g></symbol>
+      <symbol id="i-send" viewBox="0 0 16 16"><g> <path d="M13.343 3.421 L10.258 12.288 C10.078 12.806 9.356 12.831 9.14 12.327 L7.595 8.721 C7.534 8.579 7.421 8.466 7.279 8.405 L3.673 6.86 C3.169 6.644 3.194 5.922 3.712 5.742 L12.579 2.657 C13.053 2.493 13.507 2.947 13.343 3.421 Z"/> <line x1="7.5" y1="8.5" x2="13.191" y2="2.81"/> </g></symbol>
+      <symbol id="i-stop" viewBox="0 0 16 16"><g> <rect x="3" y="3" width="10" height="10" rx="1.5"/> </g></symbol>
+      <symbol id="i-sun" viewBox="0 0 16 16"><g> <circle cx="8" cy="8" r="2.75"/> <line x1="8" y1="3.25" x2="8" y2="2"/> <line x1="11.358757210636101" y1="4.6412427893639" x2="12.242640687119286" y2="3.7573593128807152"/> <line x1="12.75" y1="8" x2="14" y2="8"/> <line x1="11.358757210636101" y1="11.3587572106361" x2="12.242640687119286" y2="12.242640687119284"/> <line x1="8" y1="12.75" x2="8" y2="14"/> <line x1="4.6412427893639" y1="11.358757210636101" x2="3.7573593128807152" y2="12.242640687119286"/> <line x1="3.25" y1="8" x2="2" y2="8"/> <line x1="4.641242789363899" y1="4.6412427893639" x2="3.7573593128807143" y2="3.7573593128807152"/> </g></symbol>
+      <symbol id="i-moon" viewBox="0 0 16 16"><g> <path d="M13.5 9.5 A5.75 5.75 0 1 1 6.5 2.5 A5 5 0 0 0 13.5 9.5 Z"/> </g></symbol>
+      <symbol id="i-panel" viewBox="0 0 16 16"><g> <rect x="2.25" y="2.75" width="11.5" height="10.5" rx="2"/> <line x1="10" y1="2.75" x2="10" y2="13.25"/> </g></symbol>
+      <symbol id="i-chevron" viewBox="0 0 16 16"><g transform="rotate(90 8 8)"> <path d="M5.875 3.75 L10.125 8 L5.875 12.25"/> </g></symbol>
+      <symbol id="i-close" viewBox="0 0 16 16"><g> <line x1="3.75" y1="3.75" x2="12.25" y2="12.25"/> <line x1="12.25" y1="3.75" x2="3.75" y2="12.25"/> </g></symbol>
+      <symbol id="i-trash" viewBox="0 0 16 16"><g> <path d="M3.5 4.25 L4.105 11.907 C4.187 12.948 5.055 13.75 6.098 13.75 L9.902 13.75 C10.945 13.75 11.813 12.948 11.895 11.907 L12.5 4.25"/> <line x1="2.25" y1="4.25" x2="13.75" y2="4.25"/> <path d="M6 4.25 L6 3.25 C6 2.698 6.448 2.25 7 2.25 L9 2.25 C9.552 2.25 10 2.698 10 3.25 L10 4.25"/> <line x1="6.75" y1="7" x2="6.75" y2="11"/> <line x1="9.25" y1="7" x2="9.25" y2="11"/> </g></symbol>
+      <symbol id="i-alert" viewBox="0 0 16 16"><g> <path d="M9.039 3.544 L12.457 9.449 C12.92 10.249 12.343 11.25 11.419 11.25 L4.581 11.25 C3.657 11.25 3.08 10.249 3.543 9.449 L6.961 3.544 C7.424 2.745 8.576 2.745 9.039 3.544 Z"/> <path d="M8.514 6.607 L9.705 8.591 C9.945 8.991 9.657 9.5 9.19 9.5 L6.81 9.5 C6.343 9.5 6.055 8.991 6.295 8.591 L7.486 6.607 C7.719 6.219 8.281 6.219 8.514 6.607 Z"/> <line x1="4.5" y1="11.25" x2="2.75" y2="14"/> <line x1="11.5" y1="11.25" x2="13.25" y2="14"/> </g></symbol>
+      <symbol id="i-check" viewBox="0 0 16 16"><g> <path d="M2.75 8.5 L6.25 12 L13.25 4.5"/> </g></symbol>
+      <symbol id="i-shield" viewBox="0 0 16 16"><g> <path d="M5 2.5 L11 2.5 A2 2 0 0 1 13 4.5 L13 6.525 C13 8.02 13 9.805 8 14 C3 9.805 3 8.02 3 6.525 L3 4.5 A2 2 0 0 1 5 2.5 Z"/> </g></symbol>
+      <symbol id="i-refresh" viewBox="0 0 16 16"><g> <path d="M13.75 8 A5.75 5.75 0 1 1 8 2.25 C9.6 2.25 11.1 2.9 12.25 4 L13.75 5.5"/> <path d="M13.75 2.25 L13.75 5.5 L10.5 5.5"/> </g></symbol>
+    </svg>
+    <!-- icons:end -->
+
+    <div id="app" class="app">
+      <aside class="spine">
+        <div class="brand">
+          <div class="brand-text">
+            <span class="brand-name">Phaethon</span>
+            <span class="brand-sub">// LOCAL AGENT</span>
+          </div>
+        </div>
+
+        <button id="new-task" class="new-task" type="button">
+          <svg class="icon"><use href="#i-plus" /></svg>
+          <span>新任务</span>
+        </button>
+
+        <div class="spine-label">会话</div>
+        <nav id="conv-list" class="conv-list" aria-label="会话列表"></nav>
+
+        <div class="spine-foot">
+          <button id="workspace-btn" class="workspace-chip" type="button" title="更改工作区">
+            <svg class="icon"><use href="#i-folder" /></svg>
+            <span id="workspace-label" class="workspace-label">workspace</span>
+          </button>
+          <button id="settings-btn" class="spine-icon-btn" type="button" aria-label="设置" title="设置">
+            <svg class="icon"><use href="#i-settings" /></svg>
+          </button>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div class="topbar-left">
+            <h1 id="conv-title" class="conv-title">新任务</h1>
+            <span id="run-status" class="run-status" data-state="idle">
+              <span class="dot"></span>
+              <span id="run-status-text">就绪</span>
+            </span>
+          </div>
+          <div class="topbar-right">
+            <button id="provider-pill" class="provider-pill" type="button" title="模型服务设置">
+              <span id="provider-dot" class="provider-dot"></span>
+              <span id="provider-name">Ollama</span>
+            </button>
+            <div class="model-select-wrap">
+              <select id="model-select" aria-label="模型"></select>
+              <svg class="icon model-chevron"><use href="#i-chevron" /></svg>
+            </div>
+            <button id="theme-btn" class="icon-btn" type="button" aria-label="切换主题" title="切换主题">
+              <svg class="icon"><use href="#i-moon" /></svg>
+            </button>
+            <button id="inspector-btn" class="icon-btn" type="button" aria-label="运行面板" title="运行面板" aria-pressed="true">
+              <svg class="icon"><use href="#i-panel" /></svg>
+            </button>
+          </div>
+        </header>
+
+        <div id="workspace-grid" class="workspace-grid">
+          <section class="conversation-pane">
+            <div id="timeline" class="timeline"></div>
+            <div class="composer-wrap">
+              <div id="offline-banner" class="offline-banner" hidden>
+                <div class="offline-text">
+                  <strong id="offline-title">未连接本地模型服务</strong>
+                  <span id="offline-detail"></span>
+                </div>
+                <div class="offline-actions">
+                  <button id="offline-retry" class="btn btn-ghost" type="button">重新检测</button>
+                  <button id="offline-settings" class="btn btn-outline" type="button">打开设置</button>
+                </div>
+              </div>
+              <form id="composer" class="composer" autocomplete="off">
+                <textarea id="input" rows="1" placeholder="描述任务，Agent 会调用工具完成它…" spellcheck="false"></textarea>
+                <div class="composer-bar">
+                  <span class="composer-hint">Enter 发送，Shift+Enter 换行</span>
+                  <button type="submit" id="send-btn" class="send-btn" aria-label="发送" title="发送">
+                    <svg class="icon"><use href="#i-send" /></svg>
+                  </button>
+                  <button type="button" id="stop-btn" class="stop-btn" hidden>
+                    <svg class="icon"><use href="#i-stop" /></svg>
+                    <span>停止</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </section>
+
+          <aside id="inspector" class="inspector">
+            <div class="inspector-head">
+              <h2>本次运行</h2>
+              <span id="inspector-state" class="inspector-state">空闲</span>
+            </div>
+            <div class="inspector-section">
+              <div class="inspector-label">步骤</div>
+              <ol id="steps-list" class="steps-list"></ol>
+              <div id="steps-empty" class="empty-note">Agent 调用工具后会在这里按顺序列出。</div>
+            </div>
+            <div class="inspector-section">
+              <div class="inspector-label">任务清单</div>
+              <ul id="todos-list" class="todos-list"></ul>
+              <div id="todos-empty" class="empty-note">复杂任务会在这里追踪进度。</div>
+            </div>
+            <div class="inspector-section">
+              <div class="inspector-label">环境</div>
+              <dl class="context-list">
+                <dt>工作区</dt>
+                <dd id="ctx-workspace">—</dd>
+                <dt>模型</dt>
+                <dd id="ctx-model">—</dd>
+                <dt>系统</dt>
+                <dd id="ctx-platform">—</dd>
+              </dl>
+            </div>
+          </aside>
+        </div>
+      </main>
+    </div>
+
+    <dialog id="settings-dialog" class="dialog">
+      <div class="sheet-panel">
+        <div class="sheet-head">
+          <h2>设置</h2>
+          <button id="settings-close" class="icon-btn" type="button" aria-label="关闭">
+            <svg class="icon"><use href="#i-close" /></svg>
+          </button>
+        </div>
+        <div class="sheet-body">
+          <section class="form-section">
+            <h3>模型服务</h3>
+            <div class="seg" id="provider-tabs" role="tablist">
+              <button type="button" class="seg-btn" data-provider="ollama" role="tab">Ollama</button>
+              <button type="button" class="seg-btn" data-provider="llamacpp" role="tab">llama.cpp</button>
+            </div>
+            <div class="field">
+              <label for="s-url">服务地址</label>
+              <input id="s-url" type="url" placeholder="http://127.0.0.1:11434" spellcheck="false" />
+            </div>
+            <div class="probe-row">
+              <span id="s-probe-status" class="probe-status" data-state="idle">
+                <span class="dot"></span><span id="s-probe-text">尚未检测</span>
+              </span>
+              <button id="s-probe-btn" class="btn btn-outline" type="button">
+                <svg class="icon"><use href="#i-refresh" /></svg><span>检测并获取模型</span>
+              </button>
+            </div>
+            <div class="field">
+              <label for="s-model">当前模型</label>
+              <select id="s-model"></select>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="s-temp">Temperature</label>
+                <input id="s-temp" type="number" min="0" max="2" step="0.05" />
+              </div>
+              <div class="field">
+                <label for="s-topp">Top P</label>
+                <input id="s-topp" type="number" min="0" max="1" step="0.05" />
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="s-ctx">Context Length</label>
+                <input id="s-ctx" type="number" min="512" max="1048576" step="512" />
+              </div>
+              <div class="field">
+                <label for="s-strategy">工具调用方式</label>
+                <select id="s-strategy">
+                  <option value="auto">自动（原生优先，失败回退）</option>
+                  <option value="native">仅原生 Tool Calling</option>
+                  <option value="prompt">提示协议（兼容模式）</option>
+                </select>
+              </div>
+            </div>
+            <p class="field-help">llama.cpp 的上下文长度由启动参数控制，此处仅用于裁剪对话历史。</p>
+          </section>
+
+          <section class="form-section">
+            <h3>工具能力</h3>
+            <label class="check-row"><input id="s-web-enabled" type="checkbox" /><span>启用联网工具（网页搜索、页面提取、HTTP 请求）</span></label>
+            <label class="check-row"><input id="s-shell-enabled" type="checkbox" /><span>启用命令执行工具</span></label>
+            <div class="field-row">
+              <div class="field">
+                <label for="s-search-engine">搜索引擎</label>
+                <select id="s-search-engine">
+                  <option value="duckduckgo">DuckDuckGo</option>
+                  <option value="searxng">SearXNG（自建）</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="s-searxng">SearXNG 地址</label>
+                <input id="s-searxng" type="url" placeholder="http://127.0.0.1:8888" spellcheck="false" />
+              </div>
+            </div>
+          </section>
+
+          <section class="form-section">
+            <h3>权限</h3>
+            <div class="field">
+              <label for="s-workspace">工作区目录</label>
+              <div class="input-with-btn">
+                <input id="s-workspace" type="text" readonly />
+                <button id="s-pick-workspace" class="btn btn-outline" type="button">选择目录</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="s-cmd-policy">命令执行策略</label>
+              <select id="s-cmd-policy">
+                <option value="ask">每次询问</option>
+                <option value="allowlist">仅允许匹配的命令</option>
+                <option value="allow">自动允许</option>
+              </select>
+            </div>
+            <div class="field" id="allowlist-field">
+              <label for="s-cmd-allowlist">命令允许列表（每行一个正则）</label>
+              <textarea id="s-cmd-allowlist" rows="3" spellcheck="false" placeholder="^git status\n^npm (test|run build)"></textarea>
+            </div>
+            <p class="field-help">工作区外的访问、文件删除、覆盖与批量替换始终需要确认。</p>
+          </section>
+
+          <section class="form-section">
+            <h3>执行限制</h3>
+            <div class="field-row">
+              <div class="field">
+                <label for="s-max-iter">最大执行步数</label>
+                <input id="s-max-iter" type="number" min="1" max="50" step="1" />
+              </div>
+              <div class="field">
+                <label for="s-tool-timeout">工具超时（秒）</label>
+                <input id="s-tool-timeout" type="number" min="5" max="600" step="5" />
+              </div>
+            </div>
+          </section>
+
+          <section class="form-section">
+            <h3>外观</h3>
+            <div class="seg" id="theme-seg">
+              <button type="button" class="seg-btn" data-theme-choice="light">亮色</button>
+              <button type="button" class="seg-btn" data-theme-choice="dark">暗色</button>
+              <button type="button" class="seg-btn" data-theme-choice="system">跟随系统</button>
+            </div>
+          </section>
+        </div>
+        <div class="sheet-foot">
+          <button id="settings-cancel" class="btn btn-ghost" type="button">取消</button>
+          <button id="settings-save" class="btn btn-primary" type="button">保存设置</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="perm-dialog" class="dialog">
+      <div class="perm-panel">
+        <div class="perm-head">
+          <div class="perm-icon"><svg class="icon"><use href="#i-shield" /></svg></div>
+          <div>
+            <h2 id="perm-title">需要授权</h2>
+            <p id="perm-sub">Agent 请求执行以下操作</p>
+          </div>
+        </div>
+        <pre id="perm-detail" class="perm-detail"></pre>
+        <p id="perm-hint" class="perm-hint"></p>
+        <div class="perm-foot">
+          <button id="perm-deny" class="btn btn-ghost" type="button">拒绝</button>
+          <button id="perm-session" class="btn btn-outline" type="button" hidden>本会话总是允许</button>
+          <button id="perm-allow" class="btn btn-primary" type="button">仅本次允许</button>
+        </div>
+      </div>
+    </dialog>
+
+    <div id="toast" class="toast" role="status"></div>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
